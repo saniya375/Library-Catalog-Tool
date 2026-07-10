@@ -1,0 +1,261 @@
+import java.util.*;
+public class LibraryCatalogTool {
+
+    static class Book {
+        private final int id;
+        private String title;
+        private String author;
+        private String genre;
+        private boolean checkedOut;
+
+        Book(int id, String title, String author, String genre) {
+            this.id = id;
+            this.title = title;
+            this.author = author;
+            this.genre = genre;
+            this.checkedOut = false;
+        }
+
+        int getId() { return id; }
+        String getTitle() { return title; }
+        String getAuthor() { return author; }
+        String getGenre() { return genre; }
+        boolean isCheckedOut() { return checkedOut; }
+
+        void setTitle(String title) { this.title = title; }
+        void setAuthor(String author) { this.author = author; }
+        void setGenre(String genre) { this.genre = genre; }
+        void setCheckedOut(boolean checkedOut) { this.checkedOut = checkedOut; }
+
+        @Override
+        public String toString() {
+            return String.format("ID: %-5d Title: %-20s Author: %-15s Genre: %-12s Status: %s",
+                    id, title, author, genre, checkedOut ? "Checked Out" : "Available");
+        }
+    }
+
+    static class LibraryCatalog {
+        private final Map<Integer, Book> books = new LinkedHashMap<>();
+        private int nextId = 1;
+
+        Book addBook(String title, String author, String genre) {
+            Book b = new Book(nextId, title, author, genre);
+            books.put(nextId, b);
+            nextId++;
+            return b;
+        }
+
+        Book findById(int id) {
+            return books.get(id);
+        }
+
+        boolean updateBook(int id, String title, String author, String genre) {
+            Book b = books.get(id);
+            if (b == null) return false;
+            if (title != null && !title.isEmpty()) b.setTitle(title);
+            if (author != null && !author.isEmpty()) b.setAuthor(author);
+            if (genre != null && !genre.isEmpty()) b.setGenre(genre);
+            return true;
+        }
+
+        boolean deleteBook(int id) {
+            return books.remove(id) != null;
+        }
+
+        String checkOut(int id) {
+            Book b = books.get(id);
+            if (b == null) return "Book not found.";
+            if (b.isCheckedOut()) return "Book is already checked out.";
+            b.setCheckedOut(true);
+            return null;
+        }
+
+        String returnBook(int id) {
+            Book b = books.get(id);
+            if (b == null) return "Book not found.";
+            if (!b.isCheckedOut()) return "Book is already available.";
+            b.setCheckedOut(false);
+            return null;
+        }
+
+        List<Book> searchByTitle(String keyword) {
+            List<Book> results = new ArrayList<>();
+            String lower = keyword.toLowerCase();
+            for (Book b : books.values()) {
+                if (b.getTitle().toLowerCase().contains(lower)) {
+                    results.add(b);
+                }
+            }
+            return results;
+        }
+
+        List<Book> searchByAuthor(String keyword) {
+            List<Book> results = new ArrayList<>();
+            String lower = keyword.toLowerCase();
+            for (Book b : books.values()) {
+                if (b.getAuthor().toLowerCase().contains(lower)) {
+                    results.add(b);
+                }
+            }
+            return results;
+        }
+
+        Collection<Book> listAll() {
+            return books.values();
+        }
+
+        int count() {
+            return books.size();
+        }
+    }
+
+    private static final Scanner sc = new Scanner(System.in);
+    private static final LibraryCatalog catalog = new LibraryCatalog();
+
+    public static void main(String[] args) {
+        seedDemoData();
+        boolean running = true;
+        while (running) {
+            printMenu();
+            String choice = sc.nextLine().trim();
+            switch (choice) {
+                case "1": addBook(); break;
+                case "2": viewBook(); break;
+                case "3": updateBook(); break;
+                case "4": deleteBook(); break;
+                case "5": checkOutBook(); break;
+                case "6": returnBook(); break;
+                case "7": searchBook(); break;
+                case "8": listAllBooks(); break;
+                case "0": running = false; break;
+                default: System.out.println("Invalid option. Please try again.\n");
+            }
+        }
+        System.out.println("Thank you for using Library Catalog Tool. Goodbye!");
+    }
+
+    private static void seedDemoData() {
+        catalog.addBook("The Hobbit", "J.R.R. Tolkien", "Fantasy");
+    }
+
+    private static void printMenu() {
+        System.out.println("=====================================");
+        System.out.println("        LIBRARY CATALOG TOOL");
+        System.out.println("=====================================");
+        System.out.println("1. Add Book");
+        System.out.println("2. View Book (by ID)");
+        System.out.println("3. Update Book");
+        System.out.println("4. Delete Book");
+        System.out.println("5. Check Out Book");
+        System.out.println("6. Return Book");
+        System.out.println("7. Search Book (Title/Author)");
+        System.out.println("8. List All Books");
+        System.out.println("0. Exit");
+        System.out.print("Choose an option: ");
+    }
+
+    private static void addBook() {
+        System.out.print("Enter title: ");
+        String title = sc.nextLine().trim();
+        System.out.print("Enter author: ");
+        String author = sc.nextLine().trim();
+        System.out.print("Enter genre: ");
+        String genre = sc.nextLine().trim();
+
+        Book b = catalog.addBook(title, author, genre);
+        System.out.println("Book added successfully! ID: " + b.getId() + "\n");
+    }
+
+    private static void viewBook() {
+        System.out.print("Enter book ID: ");
+        int id = readInt();
+        Book b = catalog.findById(id);
+        if (b == null) {
+            System.out.println("Book not found.\n");
+            return;
+        }
+        System.out.println(b);
+        System.out.println();
+    }
+
+    private static void updateBook() {
+        System.out.print("Enter book ID to update: ");
+        int id = readInt();
+        Book existing = catalog.findById(id);
+        if (existing == null) {
+            System.out.println("Book not found.\n");
+            return;
+        }
+        System.out.print("Enter new title (leave blank to keep '" + existing.getTitle() + "'): ");
+        String title = sc.nextLine().trim();
+        System.out.print("Enter new author (leave blank to keep '" + existing.getAuthor() + "'): ");
+        String author = sc.nextLine().trim();
+        System.out.print("Enter new genre (leave blank to keep '" + existing.getGenre() + "'): ");
+        String genre = sc.nextLine().trim();
+
+        boolean ok = catalog.updateBook(id, title, author, genre);
+        System.out.println(ok ? "Book updated successfully.\n" : "Update failed.\n");
+    }
+
+    private static void deleteBook() {
+        System.out.print("Enter book ID to delete: ");
+        int id = readInt();
+        boolean ok = catalog.deleteBook(id);
+        System.out.println(ok ? "Book deleted successfully.\n" : "Book not found.\n");
+    }
+
+    private static void checkOutBook() {
+        System.out.print("Enter book ID to check out: ");
+        int id = readInt();
+        String error = catalog.checkOut(id);
+        System.out.println(error == null ? "Book checked out successfully.\n" : error + "\n");
+    }
+
+    private static void returnBook() {
+        System.out.print("Enter book ID to return: ");
+        int id = readInt();
+        String error = catalog.returnBook(id);
+        System.out.println(error == null ? "Book returned successfully.\n" : error + "\n");
+    }
+
+    private static void searchBook() {
+        System.out.print("Search by (1) Title or (2) Author: ");
+        String mode = sc.nextLine().trim();
+        System.out.print("Enter keyword: ");
+        String keyword = sc.nextLine().trim();
+        List<Book> results = "2".equals(mode)
+                ? catalog.searchByAuthor(keyword)
+                : catalog.searchByTitle(keyword);
+        if (results.isEmpty()) {
+            System.out.println("No matching books found.\n");
+            return;
+        }
+        System.out.println("Search results:");
+        for (Book b : results) {
+            System.out.println("  " + b);
+        }
+        System.out.println();
+    }
+
+    private static void listAllBooks() {
+        System.out.println("All Books (" + catalog.count() + "):");
+        if (catalog.count() == 0) {
+            System.out.println("  (no books yet)");
+        } else {
+            for (Book b : catalog.listAll()) {
+                System.out.println("  " + b);
+            }
+        }
+        System.out.println();
+    }
+
+    private static int readInt() {
+        while (true) {
+            try {
+                return Integer.parseInt(sc.nextLine().trim());
+            } catch (NumberFormatException e) {
+                System.out.print("Invalid number, please enter again: ");
+            }
+        }
+    }
+}
